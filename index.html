@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Talking Rabbit</title>
+    <style>
+        /* --- CSS SECTIONS --- */
+        
+        :root {
+            --primary-pink: #ff69b4;
+            --dark-pink: #ff1493;
+            --yellow: #fbbf24;
+            --orange: #f59e0b;
+            --purple: #a78bfa;
+            --dark-purple: #8b5cf6;
+            --cyan: #22d3ee;
+            --font-kids: "Comic Sans MS", "Chalkboard SE", "cursive";
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-kids);
+            touch-action: none;
+            background: #000;
+        }
+
+        /* --- Welcome Screen --- */
+        #welcome-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        .welcome-img {
+            width: 90%;
+            max-width: 400px;
+            border-radius: 30px;
+            border: 8px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @media (max-width: 600px) { .welcome-img { max-width: 320px; } }
+        @media (max-width: 400px) { .welcome-img { max-width: 280px; } }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .play-btn {
+            margin-top: 40px;
+            padding: 20px 60px;
+            font-size: 32px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            background: linear-gradient(to bottom, var(--primary-pink), var(--dark-pink));
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2), 0 0 20px rgba(255, 20, 147, 0.4);
+            position: relative;
+            overflow: hidden;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 20, 147, 0.7); }
+            50% { transform: scale(1.08); box-shadow: 0 0 0 20px rgba(255, 20, 147, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 20, 147, 0); }
+        }
+
+        .ripple {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            border-radius: 50%;
+            animation: ripple-effect 0.6s linear;
+        }
+
+        @keyframes ripple-effect {
+            from { width: 0; height: 0; opacity: 0.5; }
+            to { width: 500px; height: 500px; opacity: 0; }
+        }
+
+        /* --- Main App Screen --- */
+        #main-app {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(to bottom, #a8edea 0%, #fed6e3 100%);
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .video-container {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        video {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        video.active {
+            display: block;
+        }
+
+        /* --- Tap Zones --- */
+        .tap-zone {
+            position: absolute;
+            z-index: 10;
+            /* background: rgba(255,0,0,0.2); /* Uncomment to debug */
+        }
+
+        #head-zone { top: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 150px; border-radius: 50%; }
+        #body-zone { top: 40%; left: 50%; transform: translate(-50%, -50%); width: 180px; height: 200px; border-radius: 50%; }
+        #feet-zone { bottom: 25%; left: 50%; transform: translateX(-50%); width: 200px; height: 100px; border-radius: 50%; }
+
+        /* --- Control Panel --- */
+        .controls {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            z-index: 20;
+        }
+
+        .btn-circle {
+            border: 6px solid rgba(0,0,0,0.1);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 35px;
+            cursor: pointer;
+            box-shadow: inset 0 4px 10px rgba(255,255,255,0.4), 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        #btn-laugh { width: 80px; height: 80px; background: linear-gradient(var(--yellow), var(--orange)); border-bottom-color: #b45309; }
+        #btn-music { width: 80px; height: 80px; background: linear-gradient(var(--purple), var(--dark-purple)); border-bottom-color: #5b21b6; }
+        
+        #btn-mic { 
+            width: 90px; height: 90px; 
+            background: linear-gradient(var(--primary-pink), var(--dark-pink)); 
+            border-bottom-color: #9d174d;
+            position: relative;
+        }
+
+        /* CSS Mic Icon */
+        .mic-icon {
+            width: 20px; height: 35px;
+            background: white;
+            border-radius: 10px;
+            position: relative;
+        }
+        .mic-icon::after {
+            content: '';
+            position: absolute;
+            bottom: -10px; left: -8px;
+            width: 30px; height: 20px;
+            border: 3px solid white;
+            border-top: 0;
+            border-radius: 0 0 15px 15px;
+        }
+        .mic-icon::before {
+            content: '';
+            position: absolute;
+            bottom: -18px; left: 9px;
+            width: 3px; height: 8px;
+            background: white;
+        }
+
+        /* --- Status Badge --- */
+        #status-indicator {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 25px;
+            background: linear-gradient(to right, #8b5cf6, #d946ef);
+            color: white;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 30;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        /* --- Exit Dialog --- */
+        #exit-dialog {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dialog-box {
+            background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            color: white;
+            width: 80%;
+            max-width: 300px;
+            border: 5px solid rgba(255,255,255,0.2);
+        }
+
+        .dialog-btns {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .dialog-btns button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            font-family: var(--font-kids);
+            font-size: 18px;
+        }
+
+        .btn-yes { background: var(--primary-pink); color: white; }
+        .btn-no { background: var(--cyan); color: white; }
+
+        /* --- Particle / Emoji Effects --- */
+        .emoji-particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 50;
+            font-size: 24px;
+            animation: floatUpFade 1.5s forwards ease-out;
+        }
+
+        .falling-emoji {
+            position: absolute;
+            top: -50px;
+            z-index: 45;
+            font-size: 30px;
+            animation: fallRotate 4s forwards linear;
+        }
+
+        @keyframes floatUpFade {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+        }
+
+        @keyframes fallRotate {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0.5; }
+        }
+
+        .shake { animation: shakeEffect 0.5s ease-in-out; }
+        @keyframes shakeEffect {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-2deg); }
+            40% { transform: translateX(10px) rotate(2deg); }
+            60% { transform: translateX(-10px) rotate(-1deg); }
+            80% { transform: translateX(10px) rotate(1deg); }
+        }
+
+        /* Mic States */
+        .mic-listening { animation: pulsePurple 1s infinite !important; background: #9333ea !important; }
+        .mic-talking { animation: glowYellow 1s infinite !important; background: #fbbf24 !important; }
+
+        @keyframes pulsePurple {
+            0% { box-shadow: 0 0 0 0 rgba(147, 51, 234, 0.7); }
+            100% { box-shadow: 0 0 0 20px rgba(147, 51, 234, 0); }
+        }
+        @keyframes glowYellow {
+            0% { box-shadow: 0 0 5px #fbbf24; }
+            50% { box-shadow: 0 0 25px #fbbf24; }
+            100% { box-shadow: 0 0 5px #fbbf24; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <img src="tom_welcome.jpg" alt="Rabbit Welcome" class="welcome-img">
+        <button class="play-btn" onclick="startApp(event)">▶ Play</button>
+    </div>
+
+    <div id="main-app">
+        <div id="status-indicator">Hello!</div>
+
+        <div class="video-container" id="vid-box">
+            <video id="v-idle" src="tom_standing.mp4" loop muted playsinline preload="auto" class="active"></video>
+            <video id="v-listen" src="tom_listing.mp4" loop muted playsinline preload="auto"></video>
+            <video id="v-talk" src="tom_talking.mp4" loop muted playsinline preload="auto"></video>
+            <video id="v-laugh" src="laughing.mp4" loop muted playsinline preload="auto"></video>
+            <video id="v-music" src="music.mp4" loop muted playsinline preload="auto"></video>
+        </div>
+
+        <div id="head-zone" class="tap-zone" onclick="handleTap('head', event)"></div>
+        <div id="body-zone" class="tap-zone" onclick="handleTap('body', event)"></div>
+        <div id="feet-zone" class="tap-zone" onclick="handleTap('feet', event)"></div>
+
+        <div class="controls">
+            <div id="btn-laugh" class="btn-circle" onclick="playLaughing()">😄</div>
+            <div id="btn-mic" class="btn-circle" onclick="toggleMic()">
+                <div class="mic-icon"></div>
+            </div>
+            <div id="btn-music" class="btn-circle" onclick="playMusic()">🎵</div>
+        </div>
+    </div>
+
+    <div id="exit-dialog">
+        <div class="dialog-box">
+            <h2>Do you want to exit?</h2>
+            <div class="dialog-btns">
+                <button class="btn-yes" onclick="confirmExit(true)">Yes</button>
+                <button class="btn-no" onclick="confirmExit(false)">No</button>
+            </div>
+        </div>
+    </div>
+
+    <audio id="audio-laugh" src="laughing.wav" preload="auto"></audio>
+    <audio id="audio-music" src="music.wav" preload="auto"></audio>
+
+    <script>
+        /* --- STATE MANAGEMENT --- */
+        const AppState = {
+            WELCOME: 'WELCOME',
+            IDLE: 'IDLE',
+            LISTENING: 'LISTENING',
+            TALKING: 'TALKING',
+            LAUGHING: 'LAUGHING',
+            MUSIC: 'MUSIC'
+        };
+
+        let currentState = AppState.WELCOME;
+        let audioCtx = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let audioPlayCount = 0;
+
+        /* --- DOM ELEMENTS --- */
+        const views = {
+            welcome: document.getElementById('welcome-screen'),
+            main: document.getElementById('main-app'),
+            exit: document.getElementById('exit-dialog'),
+            status: document.getElementById('status-indicator'),
+            micBtn: document.getElementById('btn-mic'),
+            vidBox: document.getElementById('vid-box')
+        };
+
+        const videos = {
+            IDLE: document.getElementById('v-idle'),
+            LISTENING: document.getElementById('v-listen'),
+            TALKING: document.getElementById('v-talk'),
+            LAUGHING: document.getElementById('v-laugh'),
+            MUSIC: document.getElementById('v-music')
+        };
+
+        /* --- INITIALIZATION --- */
+        function startApp(e) {
+            createRipple(e);
+            setTimeout(() => {
+                views.welcome.style.opacity = '0';
+                setTimeout(() => {
+                    views.welcome.style.display = 'none';
+                    views.main.style.display = 'block';
+                    setTimeout(() => views.main.style.opacity = '1', 50);
+                    setAppState(AppState.IDLE);
+                    // Initialize Audio Context for Mobile
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    // Push state for back button
+                    history.pushState({page: 'main'}, 'Main');
+                }, 500);
+            }, 300);
+        }
+
+        function setAppState(state) {
+            currentState = state;
+            // Update Videos
+            Object.values(videos).forEach(v => {
+                v.classList.remove('active');
+                v.pause();
+            });
+
+            const activeVid = videos[state] || videos.IDLE;
+            activeVid.classList.add('active');
+            activeVid.play().catch(e => console.log("Video Play Error:", e));
+
+            // UI Adjustments
+            views.micBtn.className = 'btn-circle';
+            if(state === AppState.LISTENING) views.micBtn.classList.add('mic-listening');
+            if(state === AppState.TALKING) views.micBtn.classList.add('mic-talking');
+        }
+
+        /* --- INTERACTIVE FEATURES --- */
+
+        function showStatus(msg, duration = 2000) {
+            views.status.innerText = msg;
+            views.status.style.opacity = '1';
+            setTimeout(() => { views.status.style.opacity = '0'; }, duration);
+        }
+
+        function handleTap(part, e) {
+            if(currentState !== AppState.IDLE) return;
+            
+            vibrate(50);
+            views.vidBox.classList.add('shake');
+            setTimeout(() => views.vidBox.classList.remove('shake'), 500);
+
+            const messages = ["Hehe! That tickles!", "Ha ha ha!", "Stop it! Haha!"];
+            showStatus(messages[Math.floor(Math.random()*messages.length)]);
+            
+            // Particles
+            for(let i=0; i<5; i++) {
+                createParticle(e.clientX, e.clientY);
+            }
+        }
+
+        function playLaughing() {
+            if(currentState !== AppState.IDLE) return;
+            setAppState(AppState.LAUGHING);
+            showStatus("Ha ha ha ha!");
+            spawnFallingEmojis('😂');
+            
+            const audio = document.getElementById('audio-laugh');
+            audioPlayCount = 0;
+            audio.currentTime = 0;
+            audio.play();
+            
+            audio.onended = () => {
+                audioPlayCount++;
+                if(audioPlayCount < 2) {
+                    audio.play();
+                } else {
+                    setAppState(AppState.IDLE);
+                }
+            };
+        }
+
+        function playMusic() {
+            if(currentState !== AppState.IDLE) return;
+            setAppState(AppState.MUSIC);
+            showStatus("Let's dance!");
+            spawnFallingEmojis('🎵');
+            
+            const audio = document.getElementById('audio-music');
+            audioPlayCount = 0;
+            audio.currentTime = 0;
+            audio.play();
+            
+            audio.onended = () => {
+                audioPlayCount++;
+                if(audioPlayCount < 2) {
+                    audio.play();
+                } else {
+                    setAppState(AppState.IDLE);
+                }
+            };
+        }
+
+        /* --- MICROPHONE & AUDIO PROCESSING --- */
+
+        async function toggleMic() {
+            if(currentState !== AppState.IDLE) return;
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } 
+                });
+                
+                setAppState(AppState.LISTENING);
+                showStatus("Listening...");
+                vibrate(100);
+
+                mediaRecorder = new MediaRecorder(stream);
+                recordedChunks = [];
+                
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(recordedChunks, { type: 'audio/wav' });
+                    processAndPlayAudio(audioBlob);
+                };
+
+                mediaRecorder.start();
+                
+                // Auto stop after 5 seconds
+                setTimeout(() => {
+                    if(mediaRecorder && mediaRecorder.state === "recording") {
+                        mediaRecorder.stop();
+                    }
+                }, 5000);
+
+            } catch (err) {
+                console.error("Mic error:", err);
+                alert("Please enable microphone access!");
+            }
+        }
+
+        async function processAndPlayAudio(blob) {
+            setAppState(AppState.TALKING);
+            showStatus("Rabbit speaking...");
+
+            const arrayBuffer = await blob.arrayBuffer();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+            
+            const source = audioCtx.createBufferSource();
+            source.buffer = audioBuffer;
+            
+            // PITCH SHIFT: 1.5x Playback Rate
+            source.playbackRate.value = 1.5;
+            
+            source.connect(audioCtx.destination);
+            source.start();
+            
+            source.onended = () => {
+                setAppState(AppState.IDLE);
+                showStatus("Rabbit is ready!");
+            };
+        }
+
+        /* --- EFFECTS HELPERS --- */
+
+        function createRipple(e) {
+            const btn = e.currentTarget;
+            const ripple = document.createElement('span');
+            ripple.classList.add('ripple');
+            const rect = btn.getBoundingClientRect();
+            ripple.style.left = (e.clientX - rect.left) + 'px';
+            ripple.style.top = (e.clientY - rect.top) + 'px';
+            btn.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 600);
+        }
+
+        function createParticle(x, y) {
+            const emojis = ["⭐","💫","✨","🌟","💥","❤️","💛","💚","💙","💜"];
+            const p = document.createElement('div');
+            p.className = 'emoji-particle';
+            p.innerText = emojis[Math.floor(Math.random()*emojis.length)];
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1500);
+        }
+
+        function spawnFallingEmojis(emoji) {
+            for(let i=0; i<15; i++) {
+                setTimeout(() => {
+                    const e = document.createElement('div');
+                    e.className = 'falling-emoji';
+                    e.innerText = emoji;
+                    e.style.left = Math.random() * 100 + 'vw';
+                    document.body.appendChild(e);
+                    setTimeout(() => e.remove(), 4000);
+                }, i * 200);
+            }
+        }
+
+        function vibrate(ms) {
+            if ("vibrate" in navigator) navigator.vibrate(ms);
+        }
+
+        /* --- NAVIGATION & DIALOGS --- */
+
+        window.onpopstate = function(event) {
+            if (views.main.style.display === 'block') {
+                views.exit.style.display = 'flex';
+                // Prevent actually going back
+                history.pushState({page: 'main'}, 'Main');
+            }
+        };
+
+        function confirmExit(yes) {
+            if(yes) {
+                location.reload(); // Returns to welcome screen logic
+            } else {
+                views.exit.style.display = 'none';
+            }
+        }
+
+        // Prevent double tap zoom
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+
+    </script>
+</body>
+</html>
